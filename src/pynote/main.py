@@ -16,6 +16,23 @@ class PyNoteApp(tk.Tk):
         self._bind_shortcuts()
 
     def _create_widgets(self):
+        # Toolbar (New / Open / Save)
+        toolbar = ttk.Frame(self)
+        toolbar.pack(side='top', fill='x')
+
+        # Use emoji icons for visual consistency on Windows; fallback to text
+        btn_style = {
+            'padding': (6, 3),
+            'width': 8,
+        }
+
+        new_btn = ttk.Button(toolbar, text='🆕  New', command=self.new_file)
+        open_btn = ttk.Button(toolbar, text='📂  Open', command=self.open_file)
+        save_btn = ttk.Button(toolbar, text='💾  Save', command=self.save_file)
+
+        for b in (new_btn, open_btn, save_btn):
+            b.pack(side='left', padx=4, pady=4)
+
         # Text widget with scrollbar
         self.text = tk.Text(self, wrap='word', undo=True)
         self.vsb = ttk.Scrollbar(self, orient='vertical', command=self.text.yview)
