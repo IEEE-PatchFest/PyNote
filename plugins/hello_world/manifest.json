@@ -1,0 +1,7 @@
+{
+    "name": "Hello World",
+    "version": "1.0.0",
+    "description": "A demo plugin that adds a menu item.",
+    "entry_point": "main.py",
+    "class_name": "HelloWorldPlugin"
+}

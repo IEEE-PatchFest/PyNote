@@ -1,0 +1,7 @@
+{
+    "name": "Dark Mode",
+    "version": "1.0.0",
+    "description": "Changes the theme to dark.",
+    "entry_point": "main.py",
+    "class_name": "DarkModePlugin"
+}
