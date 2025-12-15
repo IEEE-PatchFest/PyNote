@@ -6,6 +6,31 @@
 
 **PyNote** is a lightweight, cross-platform desktop text editor built with **Python + Tkinter**. It's designed for college-level contributors: approachable for beginners, with room for intermediate and harder issues (syntax highlighting, plugin system, mini-map, markdown preview).
 
+## 📌 Table of Contents
+
+- [Overview](#pynote--a-beginner-friendly-desktop-text-editor)
+- [Screenshots](#-screenshots)
+- [Features](#-core-features-mvp)
+- [Installation](#-quickstart)
+- [Usage](#-basic-usage)
+- [Project Structure](#-project-structure)
+- [Roadmap](#-roadmap)
+- [Contributing](#-contributing)
+- [License](#-license)
+
+## 📸 Screenshots
+
+> Screenshots will be added as development progresses.
+
+| Light Theme | Dark Theme |
+|------------|------------|
+| ![Light](docs/images/light-theme.png) | ![Dark](docs/images/dark-theme.png) |
+
+| Editor | Status Bar |
+|-------|------------|
+| ![Editor](docs/images/editor.png) | ![Status](docs/images/statusbar.png) |
+
+
 ## 🎯 Project Goals
 
 * Give new contributors immediate, visible wins (UI, theming, docs)
@@ -13,6 +38,7 @@
 * Produce a usable editor students will be proud of
 
 ## ✨ Core Features (MVP)
+
 
 * ✅ Open / Save / Save As
 * ✅ Undo / Redo
@@ -69,31 +95,27 @@ python -m src.pynote.main
 
 ```
 PyNote/
+PyNote/
 ├── .github/
 │   ├── ISSUE_TEMPLATE/
-│   │   ├── bug_report.md
-│   │   └── feature_request.md
 │   └── workflows/
-│       └── python-app.yml
 ├── docs/
 │   ├── ROADMAP.md
-│   └── DESIGN.md
+│   ├── DESIGN.md
+│   └── images/
 ├── src/
 │   └── pynote/
-│       ├── __init__.py
-│       ├── main.py          # starter app
-│       ├── editor.py        # Text widget wrapper
-│       ├── ui.py            # UI components (menus, dialogs)
-│       ├── themes.py        # theme definitions
-│       └── utils.py         # helper functions
+│       ├── main.py
+│       ├── editor.py
+│       ├── ui.py
+│       ├── themes.py
+│       └── utils.py
 ├── tests/
-│   └── test_utils.py
 ├── examples/
-│   └── example.md
 ├── CONTRIBUTING.md
-├── README.md
 ├── LICENSE
-└── requirements.txt
+└── README.md
+
 ```
 
 ## 🤝 Contributing

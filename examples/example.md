@@ -1,35 +1,45 @@
-# PyNote Example File
+# 📝 PyNote Example File
 
-This is an example Markdown file for testing PyNote.
-
-## Features
-
-- **Bold text**
-- *Italic text*
-- `Code blocks`
-
-## Code Example
-
-```python
-def hello_world():
-    print("Hello, PyNote!")
-    return True
-```
-
-## Lists
-
-1. First item
-2. Second item
-3. Third item
-
-- Unordered item
-- Another item
-
-## Links
-
-[PyNote Repository](https://github.com/YOUR_ORG/PyNote)
+This is an extended **Markdown example file** used to test and demonstrate PyNote features such as formatting, code blocks, lists, links, and structure.
 
 ---
 
-*Created with PyNote - A Beginner-Friendly Desktop Text Editor*
+## ✨ Text Formatting
+
+You can apply different text styles:
+
+- **Bold text**
+- *Italic text*
+- ***Bold and Italic***
+- ~~Strikethrough~~
+- `Inline code`
+
+> 💡 Tip: Markdown is widely used for documentation, README files, and notes.
+
+---
+
+## 🧩 Headings
+
+# Heading Level 1  
+## Heading Level 2  
+### Heading Level 3  
+#### Heading Level 4  
+
+---
+
+## 💻 Code Examples
+
+### Python Example
+
+```python
+def hello_world():
+    """
+    Prints a greeting message.
+    """
+    print("Hello, PyNote!")
+    return True
+
+if __name__ == "__main__":
+    hello_world()
+
 
