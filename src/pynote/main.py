@@ -1,6 +1,8 @@
 # src/pynote/main.py
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
+from pynote.utils import check_spelling, get_suggestions, add_to_dictionary
+
 
 APP_TITLE = "PyNote"
 
@@ -14,6 +16,31 @@ class PyNoteApp(tk.Tk):
         self._create_widgets()
         self._create_menu()
         self._bind_shortcuts()
+        self.spellcheck_enabled = True
+    
+    def _run_spellcheck(self, event=None):
+        if not self.spellcheck_enabled:
+            self.text.tag_remove("misspelled", "1.0", tk.END)
+            return
+
+        self.text.tag_remove("misspelled", "1.0", tk.END)
+        content = self.text.get("1.0", tk.END)
+        misspelled = check_spelling(content)
+
+        for word in misspelled:
+            start = "1.0"
+            while True:
+                pos = self.text.search(word, start, tk.END)
+                if not pos:
+                    break
+                end = f"{pos}+{len(word)}c"
+                self.text.tag_add("misspelled", pos, end)
+                start = end
+
+        self.text.tag_raise("misspelled")
+
+
+
 
     def _create_widgets(self):
         # Text widget with scrollbar
@@ -22,6 +49,18 @@ class PyNoteApp(tk.Tk):
         self.text.configure(yscrollcommand=self.vsb.set)
         self.vsb.pack(side='right', fill='y')
         self.text.pack(side='left', fill='both', expand=True)
+        self.text.tag_configure(
+            "misspelled",
+            underline=True,
+            foreground="red",
+            background="#ffe6e6"
+        )
+
+        self.text.bind("<KeyRelease>", self._run_spellcheck)
+        self.text.bind("<Button-3>", self._spellcheck_menu)
+
+
+
 
         # status bar
         self.status = tk.StringVar()
@@ -32,6 +71,38 @@ class PyNoteApp(tk.Tk):
         # update cursor position
         self.text.bind('<KeyRelease>', self._update_status)
         self.text.bind('<ButtonRelease>', self._update_status)
+
+    def _spellcheck_menu(self, event):
+        index = self.text.index(f"@{event.x},{event.y}")
+        word_start = self.text.search(r"\m\w+", index, backwards=True, regexp=True)
+        word_end = self.text.search(r"\M", index, regexp=True)
+
+        word = self.text.get(word_start, word_end)
+
+        menu = tk.Menu(self, tearoff=0)
+
+        for suggestion in list(get_suggestions(word))[:5]:
+            menu.add_command(
+                label=suggestion,
+                command=lambda s=suggestion: self._replace_word(word_start, word_end, s)
+            )
+
+        menu.add_separator()
+        menu.add_command(
+            label="Add to dictionary",
+            command=lambda: add_to_dictionary(word)
+        )
+
+        menu.tk_popup(event.x_root, event.y_root)
+
+
+    def _replace_word(self, start, end, new_word):
+        self.text.delete(start, end)
+        self.text.insert(start, new_word)
+    
+    
+
+
 
     def _create_menu(self):
         menu = tk.Menu(self)
@@ -44,6 +115,22 @@ class PyNoteApp(tk.Tk):
         filemenu.add_command(label='Exit', command=self.quit)
         menu.add_cascade(label='File', menu=filemenu)
         self.config(menu=menu)
+
+        viewmenu = tk.Menu(menu, tearoff=0)
+        viewmenu.add_checkbutton(
+            label="Enable Spellcheck",
+            command=self.toggle_spellcheck,
+            onvalue=True,
+            offvalue=False
+        )
+        menu.add_cascade(label="View", menu=viewmenu)
+
+    def toggle_spellcheck(self):
+        self.spellcheck_enabled = not self.spellcheck_enabled
+        self._run_spellcheck()
+
+
+
 
     def _bind_shortcuts(self):
         self.bind('<Control-s>', lambda e: self.save_file())
