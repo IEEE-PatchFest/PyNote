@@ -10,29 +10,29 @@ class PyNoteApp(tk.Tk):
         super().__init__()
         self.title(APP_TITLE)
         self.geometry('800x600')
-        self._filepath = None
+
+        # one entry per tab: {"text": Text, "path": str | None}
+        self._tabs = []
+
         self._create_widgets()
         self._create_menu()
         self._bind_shortcuts()
 
+
     def _create_widgets(self):
         self.create_toolbar()
-        # Text widget with scrollbar
-        self.text = tk.Text(self, wrap='word', undo=True)
-        self.vsb = ttk.Scrollbar(self, orient='vertical', command=self.text.yview)
-        self.text.configure(yscrollcommand=self.vsb.set)
-        self.vsb.pack(side='right', fill='y')
-        self.text.pack(side='left', fill='both', expand=True)
 
-        # status bar
+        self.notebook = ttk.Notebook(self)
+        self.notebook.pack(side='top', fill='both', expand=True)
+        self.notebook.bind("<<NotebookTabChanged>>", self._update_status)
+
         self.status = tk.StringVar()
         self.status.set('Ln 1, Col 0')
         status_bar = ttk.Label(self, textvariable=self.status, anchor='w')
         status_bar.pack(side='bottom', fill='x')
 
-        # update cursor position
-        self.text.bind('<KeyRelease>', self._update_status)
-        self.text.bind('<ButtonRelease>', self._update_status)
+        self._new_tab()
+
 
     def _create_menu(self):
         menu = tk.Menu(self)
@@ -42,16 +42,15 @@ class PyNoteApp(tk.Tk):
         filemenu.add_command(label='Save', command=self.save_file)
         filemenu.add_command(label='Save As', command=self.save_as)
         filemenu.add_separator()
+        filemenu.add_command(label='Close Tab', command=self._close_current_tab)
         filemenu.add_command(label='Exit', command=self.quit)
         menu.add_cascade(label='File', menu=filemenu)
         self.config(menu=menu)
     
     def create_toolbar(parent):
-        """Create toolbar with New, Open, Save buttons"""
         toolbar = tk.Frame(parent, bg="#2b2b2b", height=40)
         toolbar.pack(side=tk.TOP, fill=tk.X, padx=5, pady=5)
-        
-        # Button styling
+
         button_style = {
             "bg": "#404040",
             "fg": "#ffffff",
@@ -64,96 +63,173 @@ class PyNoteApp(tk.Tk):
             "activebackground": "#505050",
             "activeforeground": "#ffffff"
         }
-        
-        # New button
+
         new_btn = tk.Button(toolbar, text="New", command=lambda: print("New file"), **button_style)
         new_btn.pack(side=tk.LEFT, padx=2)
-        
-        # Open button
+
         open_btn = tk.Button(toolbar, text="Open", command=lambda: print("Open file"), **button_style)
         open_btn.pack(side=tk.LEFT, padx=2)
-        
-        # Save button
+
         save_btn = tk.Button(toolbar, text="Save", command=lambda: print("Save file"), **button_style)
         save_btn.pack(side=tk.LEFT, padx=2)
         
         return toolbar
+    
+    def _new_tab(self, content="", path=None):
+        frame = ttk.Frame(self.notebook)
+        frame.pack(fill="both", expand=True)
+
+        text = tk.Text(frame, wrap='word', undo=True)
+        vsb = ttk.Scrollbar(frame, orient='vertical', command=text.yview)
+        text.configure(yscrollcommand=vsb.set)
+
+        vsb.pack(side='right', fill='y')
+        text.pack(side='left', fill='both', expand=True)
+
+        text.insert("1.0", content)
+        text.edit_modified(False)
+        text.bind("<KeyRelease>", self._update_status)
+        text.bind("<ButtonRelease-1>", self._update_status)
+
+        idx = len(self._tabs)
+        tab_name = (path if path else "Untitled").split("/")[-1]
+        self.notebook.add(frame, text=tab_name)
+
+        self._tabs.append({"text": text, "path": path})
+        self.notebook.select(idx)
+        self._update_window_title()
+
+    def _current_tab(self):
+        idx = self.notebook.index(self.notebook.select())
+        return self._tabs[idx], idx
+
+    def _close_current_tab(self):
+        tab, idx = self._current_tab()
+        if not self._confirm_discard_tab(tab):
+            return
+        self.notebook.forget(idx)
+        del self._tabs[idx]
+        if not self._tabs:
+            self._new_tab()
+        
+    def _confirm_discard_tab(self, tab):
+        text = tab["text"]
+        if not text.edit_modified():
+            return True
+        resp = messagebox.askyesnocancel(
+            'Unsaved changes',
+            'You have unsaved changes in this tab. Save before closing?'
+        )
+        if resp is None:
+            return False        
+        if resp:                
+            self.save_file()
+        return True             
+
+    def _confirm_discard(self):
+        tab, _ = self._current_tab()
+        return self._confirm_discard_tab(tab)
+
+
 
     def _bind_shortcuts(self):
-        self.bind('<Control-s>', lambda e: self.save_file())
-        self.bind('<Control-o>', lambda e: self.open_file())
-        self.bind('<Control-n>', lambda e: self.new_file())
-        self.bind('<Control-z>', lambda e: self.text.event_generate('<<Undo>>'))
-        self.bind('<Control-y>', lambda e: self.text.event_generate('<<Redo>>'))
+        self.bind("<Control-s>", lambda e: self.save_file())
+        self.bind("<Control-o>", lambda e: self.open_file())
+        self.bind("<Control-n>", lambda e: self.new_file())
+
 
     def new_file(self):
-        if self._confirm_discard():
-            self.text.delete('1.0', tk.END)
-            self._filepath = None
-            self.title(APP_TITLE)
+        self._new_tab()
 
     def open_file(self):
-        if not self._confirm_discard():
+        tab, idx = self._current_tab()
+        if not self._confirm_discard_tab(tab):
             return
+
         path = filedialog.askopenfilename(
             filetypes=[('Text Files', '*.txt;*.md;*.py'), ('All Files', '*.*')]
         )
-        if path:
-            try:
-                with open(path, 'r', encoding='utf-8') as f:
-                    data = f.read()
-                self.text.delete('1.0', tk.END)
-                self.text.insert('1.0', data)
-                self._filepath = path
-                self.title(f"{APP_TITLE} - {path}")
-            except Exception as e:
-                messagebox.showerror('Error', f'Failed to open file: {str(e)}')
+        if not path:
+            return
+
+        try:
+            with open(path, 'r', encoding='utf-8') as f:
+                data = f.read()
+            tab["text"].delete('1.0', tk.END)
+            tab["text"].insert('1.0', data)
+            tab["text"].edit_modified(False)
+            tab["path"] = path
+            self.notebook.tab(idx, text=path.split("/")[-1])
+            self._update_window_title()
+        except Exception as e:
+            messagebox.showerror('Error', f'Failed to open file: {str(e)}')
 
     def save_file(self):
-        if self._filepath:
-            try:
-                with open(self._filepath, 'w', encoding='utf-8') as f:
-                    f.write(self.text.get('1.0', tk.END))
-                self.text.edit_modified(False)
-                messagebox.showinfo('Saved', 'File saved successfully')
-            except Exception as e:
-                messagebox.showerror('Error', f'Failed to save file: {str(e)}')
-        else:
-            self.save_as()
+        tab, idx = self._current_tab()
+        path = tab["path"]
+        if not path:
+            return self.save_as()
+
+        try:
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(tab["text"].get('1.0', tk.END))
+            tab["text"].edit_modified(False)
+            messagebox.showinfo('Saved', 'File saved successfully')
+        except Exception as e:
+            messagebox.showerror('Error', f'Failed to save file: {str(e)}')
 
     def save_as(self):
+        tab, idx = self._current_tab()
         path = filedialog.asksaveasfilename(
             defaultextension='.txt',
             filetypes=[('Text Files', '*.txt;*.md;*.py'), ('All Files', '*.*')]
         )
-        if path:
-            try:
-                with open(path, 'w', encoding='utf-8') as f:
-                    f.write(self.text.get('1.0', tk.END))
-                self._filepath = path
-                self.title(f"{APP_TITLE} - {path}")
-                self.text.edit_modified(False)
-                messagebox.showinfo('Saved', 'File saved successfully')
-            except Exception as e:
-                messagebox.showerror('Error', f'Failed to save file: {str(e)}')
+        if not path:
+            return
+
+        try:
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(tab["text"].get('1.0', tk.END))
+            tab["path"] = path
+            tab["text"].edit_modified(False)
+            self.notebook.tab(idx, text=path.split("/")[-1])
+            self._update_window_title()
+            messagebox.showinfo('Saved', 'File saved successfully')
+        except Exception as e:
+            messagebox.showerror('Error', f'Failed to save file: {str(e)}')
+
 
     def _update_status(self, event=None):
-        idx = self.text.index(tk.INSERT).split('.')
-        line = idx[0]
-        col = idx[1]
+        tab, _ = self._current_tab()
+        text = tab["text"]
+        idx = text.index(tk.INSERT).split('.')
+        line, col = idx[0], idx[1]
         self.status.set(f'Ln {line}, Col {col}')
 
+    def _update_window_title(self):
+        tab, _ = self._current_tab()
+        name = tab["path"] if tab["path"] else "Untitled"
+        self.title(f"{APP_TITLE} - {name}")
+
     def _confirm_discard(self):
-        if self.text.edit_modified():
-            resp = messagebox.askyesnocancel(
-                'Unsaved changes',
-                'You have unsaved changes. Save before continuing?'
-            )
-            if resp is None:
-                return False
-            if resp:
-                self.save_file()
+        # kept for compatibility; forward to current tab
+        tab, _ = self._current_tab()
+        return self._confirm_discard_tab(tab)
+
+    def _confirm_discard_tab(self, tab):
+        text = tab["text"]
+        if not text.edit_modified():
+            return True
+        resp = messagebox.askyesnocancel(
+            'Unsaved changes',
+            'You have unsaved changes. Save before continuing?'
+        )
+        if resp is None:
+            return False
+        if resp:
+            self.save_file()
         return True
+
 
 
 if __name__ == '__main__':
