@@ -1,6 +1,7 @@
 # src/pynote/main.py
 from pynote.themes import LIGHT_THEME, DARK_THEME
-
+from pynote.utils import load_settings, save_settings
+import time
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
@@ -10,6 +11,11 @@ APP_TITLE = "PyNote"
 class PyNoteApp(tk.Tk):
     def __init__(self):
         super().__init__()
+        self.settings = load_settings()
+        self.autosave_enabled = self.settings.get("autosave", True)
+        self.autosave_interval = self.settings.get("autosave_interval", 30)
+        self.protocol("WM_DELETE_WINDOW", self.on_close)
+
         self.current_theme = "light"
         self.title(APP_TITLE)
         self.geometry('800x600')
@@ -23,6 +29,36 @@ class PyNoteApp(tk.Tk):
             self.apply_theme(DARK_THEME)
         else:
             self.apply_theme(LIGHT_THEME)
+
+        if self.autosave_enabled:
+            self.start_autosave()
+
+    def on_close(self):
+        self.autosave_enabled = False
+        save_settings(self.settings)
+        self.destroy()
+
+    def start_autosave(self):
+        self.after(self.autosave_interval * 1000, self._autosave)
+
+    def _autosave(self):
+        if self.autosave_enabled and self.text.edit_modified():
+            if self._filepath:
+                try:
+                    with open(self._filepath, 'w', encoding='utf-8') as f:
+                        f.write(self.text.get('1.0', tk.END))
+                    self.text.edit_modified(False)
+                    self.status.set(f"Autosaved at {time.strftime('%H:%M:%S')}")
+
+                except:
+                    pass
+            else:
+                self.status.set("Autosave skipped (file not saved yet)")
+        self.settings["autosave"] = self.autosave_enabled
+        self.settings["autosave_interval"] = self.autosave_interval
+        save_settings(self.settings)
+
+        self.start_autosave()
 
     def _create_widgets(self):
         # Text widget with scrollbar
@@ -53,7 +89,7 @@ class PyNoteApp(tk.Tk):
         filemenu.add_separator()
         filemenu.add_command(label='Toggle Dark Mode', command=self.toggle_theme)
         filemenu.add_separator()
-        filemenu.add_command(label='Exit', command=self.quit)
+        filemenu.add_command(label='Exit', command=self.on_close)
 
         self.menu.add_cascade(label='File', menu=filemenu)
         self.config(menu=self.menu)
