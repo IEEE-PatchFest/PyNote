@@ -142,6 +142,7 @@ class PyNoteApp(tk.Tk):
         self.bind('<Control-s>', lambda e: self.save_file())
         self.bind('<Control-o>', lambda e: self.open_file())
         self.bind('<Control-n>', lambda e: self.new_file())
+        self.bind('<Control-Shift-S>', lambda e: self.save_as())
         self.bind('<Control-z>', lambda e: self.text.event_generate('<<Undo>>'))
         self.bind('<Control-y>', lambda e: self.text.event_generate('<<Redo>>'))
 
@@ -190,7 +191,8 @@ class PyNoteApp(tk.Tk):
                 with open(path, 'w', encoding='utf-8') as f:
                     f.write(self.text.get('1.0', tk.END))
                 self._filepath = path
-                self.title(f"{APP_TITLE} - {path}")
+                # show just the filename in the window title
+                self.title(f"{APP_TITLE} - {os.path.basename(path)}")
                 self.text.edit_modified(False)
                 messagebox.showinfo('Saved', 'File saved successfully')
             except Exception as e:
