@@ -1,6 +1,10 @@
 # src/pynote/main.py
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
+import tempfile
+import os
+import subprocess
+
 
 APP_TITLE = "PyNote"
 
@@ -14,6 +18,25 @@ class PyNoteApp(tk.Tk):
         self._create_widgets()
         self._create_menu()
         self._bind_shortcuts()
+    
+    def print_file(self):
+        content = self.text.get("1.0", tk.END)
+
+        if not content.strip():
+            messagebox.showinfo("Print", "Nothing to print.")
+            return
+
+        # Create temporary file
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".txt", mode="w", encoding="utf-8") as tmp:
+            tmp.write(content)
+            temp_path = tmp.name
+
+        try:
+            # Windows OS print dialog
+            os.startfile(temp_path, "print")
+        except Exception as e:
+            messagebox.showerror("Print Error", str(e))
+
 
     def _create_widgets(self):
         # Text widget with scrollbar
@@ -36,6 +59,10 @@ class PyNoteApp(tk.Tk):
     def _create_menu(self):
         menu = tk.Menu(self)
         filemenu = tk.Menu(menu, tearoff=0)
+        filemenu.add_separator()
+        filemenu.add_command(label="Print", command=self.print_file)
+        filemenu.add_command(label="Print Preview", command=self.print_file)
+
         filemenu.add_command(label='New', command=self.new_file)
         filemenu.add_command(label='Open', command=self.open_file)
         filemenu.add_command(label='Save', command=self.save_file)
