@@ -16,6 +16,7 @@ class PyNoteApp(tk.Tk):
         self._bind_shortcuts()
 
     def _create_widgets(self):
+        self.create_toolbar()
         # Text widget with scrollbar
         self.text = tk.Text(self, wrap='word', undo=True)
         self.vsb = ttk.Scrollbar(self, orient='vertical', command=self.text.yview)
@@ -32,6 +33,39 @@ class PyNoteApp(tk.Tk):
         # update cursor position
         self.text.bind('<KeyRelease>', self._update_status)
         self.text.bind('<ButtonRelease>', self._update_status)
+
+    def create_toolbar(parent):
+        """Create toolbar with New, Open, Save buttons"""
+        toolbar = tk.Frame(parent, bg="#2b2b2b", height=40)
+        toolbar.pack(side=tk.TOP, fill=tk.X, padx=5, pady=5)
+        
+        # Button styling
+        button_style = {
+            "bg": "#404040",
+            "fg": "#ffffff",
+            "font": ("Arial", 10),
+            "padx": 10,
+            "pady": 5,
+            "relief": tk.FLAT,
+            "cursor": "hand2",
+            "bd": 1,
+            "activebackground": "#505050",
+            "activeforeground": "#ffffff"
+        }
+        
+        # New button
+        new_btn = tk.Button(toolbar, text="New", command=lambda: print("New file"), **button_style)
+        new_btn.pack(side=tk.LEFT, padx=2)
+        
+        # Open button
+        open_btn = tk.Button(toolbar, text="Open", command=lambda: print("Open file"), **button_style)
+        open_btn.pack(side=tk.LEFT, padx=2)
+        
+        # Save button
+        save_btn = tk.Button(toolbar, text="Save", command=lambda: print("Save file"), **button_style)
+        save_btn.pack(side=tk.LEFT, padx=2)
+        
+        return toolbar
 
     def _create_menu(self):
         menu = tk.Menu(self)
