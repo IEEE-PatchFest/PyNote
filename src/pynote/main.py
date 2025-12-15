@@ -1,6 +1,9 @@
 # src/pynote/main.py
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
+import os
+import tempfile
+import platform
 
 APP_TITLE = "PyNote"
 
@@ -41,6 +44,7 @@ class PyNoteApp(tk.Tk):
         filemenu.add_command(label='Open', command=self.open_file)
         filemenu.add_command(label='Save', command=self.save_file)
         filemenu.add_command(label='Save As', command=self.save_as)
+        filemenu.add_command(label='Print', command=self.print_file)
         filemenu.add_separator()
         filemenu.add_command(label='Close Tab', command=self._close_current_tab)
         filemenu.add_command(label='Exit', command=self.quit)
@@ -75,6 +79,33 @@ class PyNoteApp(tk.Tk):
         
         return toolbar
     
+    def print_file(self):
+        tab, _ = self._current_tab()
+        text_widget = tab["text"]
+
+        content = text_widget.get("1.0", tk.END)
+
+        import os
+        import tempfile
+        import platform
+
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".txt", mode="w", encoding="utf-8") as tmp:
+            tmp.write(content)
+            tmp_path = tmp.name
+
+        system = platform.system()
+
+        try:
+            if system == "Windows":
+                os.startfile(tmp_path, "print")
+            elif system == "Darwin":  # macOS
+                os.system(f"lp '{tmp_path}'")
+            else: 
+                os.system(f"lp '{tmp_path}'")
+        except Exception as e:
+            messagebox.showerror("Print error", f"Failed to print: {e}")
+
+
     def _new_tab(self, content="", path=None):
         frame = ttk.Frame(self.notebook)
         frame.pack(fill="both", expand=True)
@@ -136,6 +167,9 @@ class PyNoteApp(tk.Tk):
         self.bind("<Control-s>", lambda e: self.save_file())
         self.bind("<Control-o>", lambda e: self.open_file())
         self.bind("<Control-n>", lambda e: self.new_file())
+        self.bind("<Control-Shift-S>", lambda e: self.save_as())
+        self.bind("<Control-w>", lambda e: self._close_current_tab())
+        self.bind("<Control-p>", lambda e: self.print_file())
 
 
     def new_file(self):
