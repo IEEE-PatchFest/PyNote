@@ -1,4 +1,6 @@
 # src/pynote/main.py
+from pynote.utils import count_words, count_chars
+
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
@@ -107,7 +109,12 @@ class PyNoteApp(tk.Tk):
         idx = self.text.index(tk.INSERT).split('.')
         line = idx[0]
         col = idx[1]
-        self.status.set(f'Ln {line}, Col {col}')
+        con = self.text.get('1.0', tk.END)
+        words = count_words(con)
+        chars = count_chars(con)
+        self.status.set(
+            f'Ln {line}, Col {col} | Words: {words} | Chars: {chars}'
+        )
 
     def _confirm_discard(self):
         if self.text.edit_modified():
