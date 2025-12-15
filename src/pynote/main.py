@@ -1,6 +1,9 @@
 # src/pynote/main.py
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
+import json
+import os
+from . import themes
 
 APP_TITLE = "PyNote"
 
@@ -11,14 +14,17 @@ class PyNoteApp(tk.Tk):
         self.title(APP_TITLE)
         self.geometry('800x600')
         self._filepath = None
+        self._settings = self._load_settings()
         self._create_widgets()
         self._create_menu()
         self._bind_shortcuts()
+        # apply saved theme
+        self._apply_theme(self._settings.get('theme', 'light'))
 
     def _create_widgets(self):
         # Simple toolbar with small consistent icons (easy for beginners)
-        toolbar = ttk.Frame(self)
-        toolbar.pack(side='top', fill='x', padx=6, pady=6)
+        self.toolbar = ttk.Frame(self)
+        self.toolbar.pack(side='top', fill='x', padx=6, pady=6)
 
         def _ppm_solid(w, h, r, g, b):
             header = f"P3\n{w} {h}\n255\n"
@@ -39,17 +45,21 @@ class PyNoteApp(tk.Tk):
             self._icons['save'] = None
 
         if self._icons['new']:
-            new_btn = ttk.Button(toolbar, image=self._icons['new'], text=' New', compound='left', command=self.new_file)
-            open_btn = ttk.Button(toolbar, image=self._icons['open'], text=' Open', compound='left', command=self.open_file)
-            save_btn = ttk.Button(toolbar, image=self._icons['save'], text=' Save', compound='left', command=self.save_file)
+            new_btn = ttk.Button(self.toolbar, image=self._icons['new'], text=' New', compound='left', command=self.new_file)
+            open_btn = ttk.Button(self.toolbar, image=self._icons['open'], text=' Open', compound='left', command=self.open_file)
+            save_btn = ttk.Button(self.toolbar, image=self._icons['save'], text=' Save', compound='left', command=self.save_file)
         else:
-            new_btn = ttk.Button(toolbar, text='New', command=self.new_file)
-            open_btn = ttk.Button(toolbar, text='Open', command=self.open_file)
-            save_btn = ttk.Button(toolbar, text='Save', command=self.save_file)
+            new_btn = ttk.Button(self.toolbar, text='New', command=self.new_file)
+            open_btn = ttk.Button(self.toolbar, text='Open', command=self.open_file)
+            save_btn = ttk.Button(self.toolbar, text='Save', command=self.save_file)
 
         new_btn.pack(side='left', padx=(0, 6))
         open_btn.pack(side='left', padx=(0, 6))
         save_btn.pack(side='left')
+
+        # theme toggle
+        self._theme_btn = ttk.Button(self.toolbar, text='Toggle Theme', command=self._toggle_theme)
+        self._theme_btn.pack(side='right')
 
         # Text widget with scrollbar
         self.text = tk.Text(self, wrap='word', undo=True)
@@ -61,8 +71,8 @@ class PyNoteApp(tk.Tk):
         # status bar
         self.status = tk.StringVar()
         self.status.set('Ln 1, Col 0')
-        status_bar = ttk.Label(self, textvariable=self.status, anchor='w')
-        status_bar.pack(side='bottom', fill='x')
+        self.status_bar = ttk.Label(self, textvariable=self.status, anchor='w')
+        self.status_bar.pack(side='bottom', fill='x')
 
         # update cursor position
         self.text.bind('<KeyRelease>', self._update_status)
@@ -79,6 +89,54 @@ class PyNoteApp(tk.Tk):
         filemenu.add_command(label='Exit', command=self.quit)
         menu.add_cascade(label='File', menu=filemenu)
         self.config(menu=menu)
+
+    def _load_settings(self):
+        cfg = {}
+        path = os.path.join(os.path.dirname(__file__), 'settings.json')
+        try:
+            if os.path.isfile(path):
+                with open(path, 'r', encoding='utf-8') as f:
+                    cfg = json.load(f)
+        except Exception:
+            cfg = {}
+        return cfg
+
+    def _save_settings(self):
+        path = os.path.join(os.path.dirname(__file__), 'settings.json')
+        try:
+            with open(path, 'w', encoding='utf-8') as f:
+                json.dump(self._settings, f)
+        except Exception:
+            pass
+
+    def _apply_theme(self, name):
+        theme = themes.get_theme('dark' if str(name).lower().startswith('d') else 'light')
+        # window
+        try:
+            self.configure(bg=theme['bg'])
+        except Exception:
+            pass
+        # toolbar and status
+        try:
+            self.toolbar.configure(style='ToolBar.TFrame')
+        except Exception:
+            pass
+        self.status_bar.configure(background=theme.get('status_bg', theme['bg']), foreground=theme.get('status_fg', theme['fg']))
+        # text widget
+        try:
+            txt = getattr(self, 'text', None)
+            if txt:
+                themes.apply_theme(txt, theme)
+        except Exception:
+            pass
+        # update stored setting
+        self._settings['theme'] = 'dark' if str(name).lower().startswith('d') else 'light'
+        self._save_settings()
+
+    def _toggle_theme(self):
+        cur = self._settings.get('theme', 'light')
+        new = 'dark' if cur == 'light' else 'light'
+        self._apply_theme(new)
 
     def _bind_shortcuts(self):
         self.bind('<Control-s>', lambda e: self.save_file())
