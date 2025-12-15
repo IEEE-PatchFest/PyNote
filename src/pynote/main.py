@@ -16,6 +16,41 @@ class PyNoteApp(tk.Tk):
         self._bind_shortcuts()
 
     def _create_widgets(self):
+        # Simple toolbar with small consistent icons (easy for beginners)
+        toolbar = ttk.Frame(self)
+        toolbar.pack(side='top', fill='x', padx=6, pady=6)
+
+        def _ppm_solid(w, h, r, g, b):
+            header = f"P3\n{w} {h}\n255\n"
+            pixel = f"{r} {g} {b} "
+            rows = (pixel * w + "\n") * h
+            return header + rows
+
+        # store icons on the instance so they are not garbage-collected
+        self._icons = {}
+        try:
+            self._icons['new'] = tk.PhotoImage(data=_ppm_solid(16, 16, 48, 120, 48))
+            self._icons['open'] = tk.PhotoImage(data=_ppm_solid(16, 16, 48, 48, 120))
+            self._icons['save'] = tk.PhotoImage(data=_ppm_solid(16, 16, 160, 110, 48))
+        except Exception:
+            # if icon creation fails, fall back to no-image buttons
+            self._icons['new'] = None
+            self._icons['open'] = None
+            self._icons['save'] = None
+
+        if self._icons['new']:
+            new_btn = ttk.Button(toolbar, image=self._icons['new'], text=' New', compound='left', command=self.new_file)
+            open_btn = ttk.Button(toolbar, image=self._icons['open'], text=' Open', compound='left', command=self.open_file)
+            save_btn = ttk.Button(toolbar, image=self._icons['save'], text=' Save', compound='left', command=self.save_file)
+        else:
+            new_btn = ttk.Button(toolbar, text='New', command=self.new_file)
+            open_btn = ttk.Button(toolbar, text='Open', command=self.open_file)
+            save_btn = ttk.Button(toolbar, text='Save', command=self.save_file)
+
+        new_btn.pack(side='left', padx=(0, 6))
+        open_btn.pack(side='left', padx=(0, 6))
+        save_btn.pack(side='left')
+
         # Text widget with scrollbar
         self.text = tk.Text(self, wrap='word', undo=True)
         self.vsb = ttk.Scrollbar(self, orient='vertical', command=self.text.yview)
