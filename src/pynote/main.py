@@ -85,6 +85,7 @@ class PyNoteApp(tk.Tk):
         filemenu.add_command(label='Open', command=self.open_file)
         filemenu.add_command(label='Save', command=self.save_file)
         filemenu.add_command(label='Save As', command=self.save_as)
+        filemenu.add_command(label='Shortcuts...', command=self.open_shortcuts_dialog)
         filemenu.add_separator()
         filemenu.add_command(label='Exit', command=self.quit)
         menu.add_cascade(label='File', menu=filemenu)
@@ -139,12 +140,102 @@ class PyNoteApp(tk.Tk):
         self._apply_theme(new)
 
     def _bind_shortcuts(self):
-        self.bind('<Control-s>', lambda e: self.save_file())
-        self.bind('<Control-o>', lambda e: self.open_file())
-        self.bind('<Control-n>', lambda e: self.new_file())
-        self.bind('<Control-Shift-S>', lambda e: self.save_as())
-        self.bind('<Control-z>', lambda e: self.text.event_generate('<<Undo>>'))
-        self.bind('<Control-y>', lambda e: self.text.event_generate('<<Redo>>'))
+        # load bindings from settings or use defaults
+        self._bindings = self._settings.get('bindings', self._default_bindings())
+        self._current_bound = {}
+        self._apply_bindings()
+
+    def _default_bindings(self):
+        return {
+            'save': '<Control-s>',
+            'save_as': '<Control-Shift-S>',
+            'open': '<Control-o>',
+            'new': '<Control-n>',
+            'undo': '<Control-z>',
+            'redo': '<Control-y>',
+        }
+
+    def _normalize_seq(self, s):
+        if not s:
+            return ''
+        t = s.strip()
+        if t.startswith('<') and t.endswith('>'):
+            return t
+        t = t.replace('+', '-').replace('CTRL', 'Control').replace('ctrl', 'Control')
+        t = t.replace(' ', '')
+        parts = t.split('-')
+        if len(parts) == 1:
+            return f'<{parts[0]}>'
+        mods = '-'.join([p.capitalize() for p in parts[:-1]])
+        key = parts[-1].lower()
+        return f'<{mods}-{key}>'
+
+    def _apply_bindings(self):
+        actions = {
+            'save': lambda e=None: self.save_file(),
+            'save_as': lambda e=None: self.save_as(),
+            'open': lambda e=None: self.open_file(),
+            'new': lambda e=None: self.new_file(),
+            'undo': lambda e=None: self.text.event_generate('<<Undo>>') if hasattr(self, 'text') else None,
+            'redo': lambda e=None: self.text.event_generate('<<Redo>>') if hasattr(self, 'text') else None,
+        }
+        # unbind previous
+        for prev in list(self._current_bound.values()):
+            if prev:
+                try:
+                    self.unbind(prev)
+                except Exception:
+                    pass
+        self._current_bound.clear()
+
+        for action, seq in self._bindings.items():
+            norm = self._normalize_seq(seq)
+            if not norm:
+                continue
+            handler = actions.get(action)
+            if handler:
+                try:
+                    self.bind(norm, handler)
+                    self._current_bound[action] = norm
+                except Exception:
+                    pass
+
+    def open_shortcuts_dialog(self):
+        dlg = tk.Toplevel(self)
+        dlg.title('Shortcuts')
+        dlg.transient(self)
+        entries = {}
+
+        defs = self._default_bindings()
+        row = 0
+        for action in ['save', 'save_as', 'open', 'new', 'undo', 'redo']:
+            tk.Label(dlg, text=action.replace('_', ' ').title()+':').grid(row=row, column=0, sticky='w', padx=6, pady=4)
+            val = self._bindings.get(action, defs.get(action, ''))
+            e = tk.Entry(dlg)
+            e.grid(row=row, column=1, padx=6, pady=4)
+            e.insert(0, val)
+            entries[action] = e
+            row += 1
+
+        def apply_changes():
+            for a, ent in entries.items():
+                v = ent.get().strip()
+                self._bindings[a] = v
+            self._settings['bindings'] = self._bindings
+            self._save_settings()
+            self._apply_bindings()
+            dlg.destroy()
+
+        def reset_defaults():
+            for a, ent in entries.items():
+                ent.delete(0, tk.END)
+                ent.insert(0, defs.get(a, ''))
+
+        btn_frame = ttk.Frame(dlg)
+        btn_frame.grid(row=row, column=0, columnspan=2, pady=8)
+        ttk.Button(btn_frame, text='Apply', command=apply_changes).pack(side='left', padx=6)
+        ttk.Button(btn_frame, text='Reset Defaults', command=reset_defaults).pack(side='left', padx=6)
+        ttk.Button(btn_frame, text='Cancel', command=dlg.destroy).pack(side='left', padx=6)
 
     def new_file(self):
         if self._confirm_discard():
