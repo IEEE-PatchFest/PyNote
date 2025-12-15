@@ -1,6 +1,8 @@
 # src/pynote/main.py
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
+from pynote.utils import save_recovery, load_recovery, clear_recovery
+from pynote.ui import RecoveryDialog
 
 APP_TITLE = "PyNote"
 
@@ -12,8 +14,25 @@ class PyNoteApp(tk.Tk):
         self.geometry('800x600')
         self._filepath = None
         self._create_widgets()
+        self.after(5000, self._autosave_recovery)
+
         self._create_menu()
         self._bind_shortcuts()
+        self._check_recovery()
+    
+    def _update_status(self, event=None):
+        idx = self.text.index(tk.INSERT).split('.')
+        line = idx[0]
+        col = idx[1]
+        self.status.set(f'Ln {line}, Col {col}')
+
+
+    def _autosave_recovery(self):
+        if self.text.edit_modified():
+            content = self.text.get("1.0", tk.END)
+            save_recovery(content)
+        self.after(5000, self._autosave_recovery)
+
 
     def _create_widgets(self):
         # Text widget with scrollbar
@@ -32,6 +51,21 @@ class PyNoteApp(tk.Tk):
         # update cursor position
         self.text.bind('<KeyRelease>', self._update_status)
         self.text.bind('<ButtonRelease>', self._update_status)
+
+    
+    def _check_recovery(self):
+        recovered = load_recovery()
+        if recovered:
+            dialog = RecoveryDialog(self)
+            self.wait_window(dialog.dialog)
+
+            if dialog.result == "restore":
+                self.text.delete("1.0", tk.END)
+                self.text.insert("1.0", recovered)
+                clear_recovery()
+            elif dialog.result == "discard":
+                clear_recovery()
+
 
     def _create_menu(self):
         menu = tk.Menu(self)
@@ -80,12 +114,16 @@ class PyNoteApp(tk.Tk):
             try:
                 with open(self._filepath, 'w', encoding='utf-8') as f:
                     f.write(self.text.get('1.0', tk.END))
+
                 self.text.edit_modified(False)
+                clear_recovery()  # 👈 ADD THIS LINE
                 messagebox.showinfo('Saved', 'File saved successfully')
+
             except Exception as e:
                 messagebox.showerror('Error', f'Failed to save file: {str(e)}')
         else:
             self.save_as()
+
 
     def save_as(self):
         path = filedialog.asksaveasfilename(
@@ -96,18 +134,22 @@ class PyNoteApp(tk.Tk):
             try:
                 with open(path, 'w', encoding='utf-8') as f:
                     f.write(self.text.get('1.0', tk.END))
+
                 self._filepath = path
                 self.title(f"{APP_TITLE} - {path}")
                 self.text.edit_modified(False)
+                clear_recovery()  # 👈 ADD THIS LINE
                 messagebox.showinfo('Saved', 'File saved successfully')
+
             except Exception as e:
                 messagebox.showerror('Error', f'Failed to save file: {str(e)}')
 
-    def _update_status(self, event=None):
-        idx = self.text.index(tk.INSERT).split('.')
-        line = idx[0]
-        col = idx[1]
-        self.status.set(f'Ln {line}, Col {col}')
+
+        def _update_status(self, event=None):
+            idx = self.text.index(tk.INSERT).split('.')
+            line = idx[0]
+            col = idx[1]
+            self.status.set(f'Ln {line}, Col {col}')
 
     def _confirm_discard(self):
         if self.text.edit_modified():
