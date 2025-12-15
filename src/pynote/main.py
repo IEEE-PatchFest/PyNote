@@ -1,4 +1,5 @@
 # src/pynote/main.py
+import sys
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
@@ -68,6 +69,9 @@ class PyNoteApp(tk.Tk):
         self.bind('<Control-n>', lambda e: self.new_file())
         self.bind('<Control-z>', lambda e: self.text.event_generate('<<Undo>>'))
         self.bind('<Control-y>', lambda e: self.text.event_generate('<<Redo>>'))
+        # macOS Command+N for cross-platform consistency
+        if sys.platform == 'darwin':
+            self.bind('<Command-n>', lambda e: self.new_file())
 
     def new_file(self):
         if self._confirm_discard():
