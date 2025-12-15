@@ -34,6 +34,18 @@ class PyNoteApp(tk.Tk):
         self.text.bind('<KeyRelease>', self._update_status)
         self.text.bind('<ButtonRelease>', self._update_status)
 
+    def _create_menu(self):
+        menu = tk.Menu(self)
+        filemenu = tk.Menu(menu, tearoff=0)
+        filemenu.add_command(label='New', command=self.new_file)
+        filemenu.add_command(label='Open', command=self.open_file)
+        filemenu.add_command(label='Save', command=self.save_file)
+        filemenu.add_command(label='Save As', command=self.save_as)
+        filemenu.add_separator()
+        filemenu.add_command(label='Exit', command=self.quit)
+        menu.add_cascade(label='File', menu=filemenu)
+        self.config(menu=menu)
+    
     def create_toolbar(parent):
         """Create toolbar with New, Open, Save buttons"""
         toolbar = tk.Frame(parent, bg="#2b2b2b", height=40)
@@ -66,18 +78,6 @@ class PyNoteApp(tk.Tk):
         save_btn.pack(side=tk.LEFT, padx=2)
         
         return toolbar
-
-    def _create_menu(self):
-        menu = tk.Menu(self)
-        filemenu = tk.Menu(menu, tearoff=0)
-        filemenu.add_command(label='New', command=self.new_file)
-        filemenu.add_command(label='Open', command=self.open_file)
-        filemenu.add_command(label='Save', command=self.save_file)
-        filemenu.add_command(label='Save As', command=self.save_as)
-        filemenu.add_separator()
-        filemenu.add_command(label='Exit', command=self.quit)
-        menu.add_cascade(label='File', menu=filemenu)
-        self.config(menu=menu)
 
     def _bind_shortcuts(self):
         self.bind('<Control-s>', lambda e: self.save_file())
