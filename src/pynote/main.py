@@ -1,8 +1,21 @@
 # src/pynote/main.py
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
+from pynote.utils import load_keybindings
+from pynote.ui import KeybindingsDialog
+from pynote.utils import save_keybindings
+
+
 
 APP_TITLE = "PyNote"
+
+def open_keybindings(self):
+    def apply_changes(bindings):
+        save_keybindings(bindings)
+        self._bind_shortcuts()  # rebind immediately
+
+    KeybindingsDialog(self, self.keybindings, apply_changes)
+
 
 
 class PyNoteApp(tk.Tk):
@@ -33,9 +46,22 @@ class PyNoteApp(tk.Tk):
         self.text.bind('<KeyRelease>', self._update_status)
         self.text.bind('<ButtonRelease>', self._update_status)
 
+    def open_keybindings(self):
+        from pynote.ui import KeybindingsDialog
+        from pynote.utils import save_keybindings
+
+    def apply_changes(bindings):
+        save_keybindings(bindings)
+        self._bind_shortcuts()  # apply immediately
+
+        KeybindingsDialog(self, self.keybindings, apply_changes)
+
+
     def _create_menu(self):
         menu = tk.Menu(self)
         filemenu = tk.Menu(menu, tearoff=0)
+        menu.add_command(label="Keybindings", command=self.open_keybindings)
+
         filemenu.add_command(label='New', command=self.new_file)
         filemenu.add_command(label='Open', command=self.open_file)
         filemenu.add_command(label='Save', command=self.save_file)
@@ -46,11 +72,12 @@ class PyNoteApp(tk.Tk):
         self.config(menu=menu)
 
     def _bind_shortcuts(self):
-        self.bind('<Control-s>', lambda e: self.save_file())
-        self.bind('<Control-o>', lambda e: self.open_file())
-        self.bind('<Control-n>', lambda e: self.new_file())
-        self.bind('<Control-z>', lambda e: self.text.event_generate('<<Undo>>'))
-        self.bind('<Control-y>', lambda e: self.text.event_generate('<<Redo>>'))
+        self.keybindings = load_keybindings()
+
+        self.bind(self.keybindings["save"], lambda e: self.save_file())
+        self.bind(self.keybindings["open"], lambda e: self.open_file())
+        self.bind(self.keybindings["new"], lambda e: self.new_file())
+
 
     def new_file(self):
         if self._confirm_discard():
